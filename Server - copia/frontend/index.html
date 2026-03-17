@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File Server</title>
+<style>
+body {
+  font-family: Arial;
+  background: #f5f5f5;
+  color: #222;
+}
+h1 { color: purple; }
+button {
+  background: goldenrod;
+  border: none;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td, th {
+  border: 1px solid #ccc;
+  padding: 8px;
+}
+</style>
+</head>
+<body>
+
+<h1>File Server</h1>
+
+<form id="uploadForm">
+  <input type="file" name="file" required />
+  <input type="text" name="description" placeholder="Description" />
+  <button type="submit">Upload</button>
+</form>
+
+<table id="filesTable">
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Size</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<script>
+const API = "http://localhost:5000";
+
+function loadFiles() {
+  fetch(API + "/api/files")
+    .then(r => r.json())
+    .then(data => {
+      const tbody = document.querySelector("tbody");
+      tbody.innerHTML = "";
+      data.forEach(f => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${f.filename}</td>
+            <td>${f.size}</td>
+            <td>
+              <button onclick="download('${f.id}')">Download</button>
+              <button onclick="remove('${f.id}')">Delete</button>
+            </td>
+          </tr>`;
+      });
+    });
+}
+
+function download(id) {
+  window.location = API + "/api/download/" + id;
+}
+
+function remove(id) {
+  fetch(API + "/api/files/" + id, { method: "DELETE" })
+    .then(() => loadFiles());
+}
+
+document.getElementById("uploadForm").onsubmit = e => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  fetch(API + "/api/upload", { method: "POST", body: formData })
+    .then(() => loadFiles());
+};
+
+loadFiles();
+</script>
+</body>
+</html>

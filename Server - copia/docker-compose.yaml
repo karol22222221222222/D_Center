@@ -1,0 +1,58 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_DB: fileserver
+      POSTGRES_USER: upyadmin
+      POSTGRES_PASSWORD: datacenter123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U upyadmin -d fileserver"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fileserver_net
+
+  backend:
+    build: ./backend
+    container_name: flask_backend
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: fileserver
+      POSTGRES_USER: upyadmin
+      POSTGRES_PASSWORD: datacenter123
+    volumes:
+      - uploaded_files:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    networks:
+      - fileserver_net
+
+  frontend:
+    image: nginx:alpine
+    container_name: nginx_frontend
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - fileserver_net
+
+volumes:
+  postgres_data:
+  uploaded_files:
+
+networks:
+  fileserver_net:
+    driver: bridge
